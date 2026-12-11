@@ -11,8 +11,17 @@
 
 ## 下载安装
 
-- **APK 安装包**：到 [Releases · v1.0](https://github.com/HanYeGuGuang/WorldClock/releases/latest) 下载 `世界时钟-debug.apk`（debug 签名，可直接安装）
-- **工程源码压缩包**：[世界时钟2026.12.11-1版本.zip](https://github.com/HanYeGuGuang/WorldClock/blob/main/世界时钟2026.12.11-1版本.zip)
+所有安装包都在 [Releases](https://github.com/HanYeGuGuang/WorldClock/releases/latest) 页面：
+
+- `世界时钟-debug.apk` — 安装包（debug 签名，可直接安装）
+- `世界时钟2026.12.11-1版本.zip` — 完整工程源码压缩包（与仓库内容一致，方便存档）
+
+下载直链：
+
+```text
+https://github.com/HanYeGuGuang/WorldClock/releases/download/v1.0/世界时钟-debug.apk
+https://github.com/HanYeGuGuang/WorldClock/releases/download/v1.0/世界时钟2026.12.11-1版本.zip
+```
 
 安装：把 APK 传到手机后点击安装（需允许「安装未知来源应用」），或用 adb：
 
