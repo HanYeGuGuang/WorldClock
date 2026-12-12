@@ -44,10 +44,19 @@ adb install -r WorldClock-2.0-debug.apk
 
 ### iOS
 
-iOS 端没有可直接安装的签名包，需要自己编译或重签：
+Release 里已经放了一份云端编译好的 **未签名** ipa：
 
-1. **Mac + Xcode**：在 `iOS/` 目录执行 `brew install xcodegen && xcodegen generate`，用 Xcode 打开 `WorldClock.xcodeproj`，在 Signing & Capabilities 里选自己的 Apple ID（Team），连上 iPhone 点 Run 即可（免费账号签名 7 天有效）。
-2. **没有 Mac**：仓库自带 GitHub Actions 工作流 [`build-ipa.yml`](https://github.com/HanYeGuGuang/WorldClock/blob/main/.github/workflows/build-ipa.yml)，在 Actions 页手动 Run workflow，跑完后从本次运行的 Artifacts 下载 `WorldClock-ipa`（`WorldClock-unsigned.ipa`）。该包未签名，需用 AltStore、Sideloadly、TrollStore 等工具以你的 Apple ID 重签后安装。
+```text
+https://github.com/HanYeGuGuang/WorldClock/releases/download/v2.0/WorldClock-2.0-unsigned.ipa
+```
+
+- `WorldClock-2.0-unsigned.ipa` —— arm64、iOS 15+、bundleId `com.hanyeguguang.worldclock`、版本 2.0 (2)，2.8 MB
+- 未签名意味着**不能直接双击安装**：iPhone 上需要用 AltStore、Sideloadly 或 TrollStore 等工具，以你自己的 Apple ID 重签后安装（免费账号签名 7 天到期需续签）
+
+想自己出包，有两条路：
+
+1. **Mac + Xcode**：在 `iOS/` 目录执行 `brew install xcodegen && xcodegen generate`，用 Xcode 打开 `WorldClock.xcodeproj`，在 Signing & Capabilities 里选自己的 Apple ID（Team），连上 iPhone 点 Run 即可。
+2. **没有 Mac**：仓库自带 GitHub Actions 工作流 [`build-ipa.yml`](https://github.com/HanYeGuGuang/WorldClock/blob/main/.github/workflows/build-ipa.yml)（`runs-on: macos-15`），在 Actions 页手动 Run workflow，跑完从本次运行的 Artifacts 下载 `WorldClock-ipa`。
 
 ### Linux
 
@@ -192,13 +201,13 @@ Windows/test_core.c          核心算法自测（NTP 偏差与延迟）
 - Linux 端用 `core.h` 里的纯整数实现替代 `__aulldiv` 等编译器运行库，配合 `-static` 做到真正无依赖；时区靠 `setenv("TZ") + tzset()` 走系统 zoneinfo，自动跟随夏令时；用 `pthread` 后台校时，`poll` + 原始模式终端做按键与整秒刷新
 - Windows 端更极端：`-ffreestanding -fno-builtin`、自备 `memset/memcpy`、`/nodefaultlib`，只导入 kernel32/user32/gdi32/advapi32/ws2_32/comctl32，进程内无任何 CRT；时区数据读注册表 `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Time Zones`，同样自动跟随夏令时
 - Android：`minSdk 21`、`targetSdk 34`、`compileSdk 34`、`versionCode 3`、`versionName 2.0`
-- iOS：`iOS 15.0+`、`MARKETING_VERSION 2.0`、`CURRENT_PROJECT_VERSION 2`、bundleId `com.hanyeguguang.worldclock`
+- iOS：`iOS 15.0+`、`MARKETING_VERSION 2.0`、`CURRENT_PROJECT_VERSION 2`、bundleId `com.hanyeguguang.worldclock`、arm64 单架构、未签名 ipa 2.8 MB
 - Linux：C89/C99 兼容写法、`-O2 -static -pthread`、x86-64 单文件 1.2 MB、23 城市 + UTC 行
 - Windows：PE32 / PE32+ GUI 子系统、要求 6.01（Win7+）、x64 138 KB / x86 137 KB、文件版本 2.0.0.0
 
 ## 版本历史
 
-- **v2.0**（2026-12-12）：包名迁移为 `com.hanyeguguang.worldclock`（Android 需卸载旧版）；新增 iOS SwiftUI 端（含 XcodeGen 工程与云端打包工作流）；新增 Linux 终端版（C，静态单文件）；新增 Windows 纯 Win32 桌面版（x64 + x86，无 CRT）；城市时间、NTP 校时与自动同步逻辑重写，刷新与失败回退更稳定
+- **v2.0**（2026-12-12）：包名迁移为 `com.hanyeguguang.worldclock`（Android 需卸载旧版）；新增 iOS SwiftUI 端（含 XcodeGen 工程、云端打包工作流与未签名 ipa）；新增 Linux 终端版（C，静态单文件）；新增 Windows 纯 Win32 桌面版（x64 + x86，无 CRT）；城市时间、NTP 校时与自动同步逻辑重写，刷新与失败回退更稳定
 - **v1.1**（2026-12-11）：新增 NTP 网络校时、服务器选择与 10 分钟自动同步；新增 INTERNET 权限
 - **v1.0**（2026-12-11）：首个版本，纯本地时区换算
 
