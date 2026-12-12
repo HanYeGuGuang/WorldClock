@@ -5,13 +5,14 @@
 - **Android**：纯 Java 实现，不依赖任何第三方库，工程在仓库根目录
 - **iOS**：SwiftUI，iOS 15+，工程在 [`iOS/`](https://github.com/HanYeGuGuang/WorldClock/tree/main/iOS)
 - **Linux**：C 写的终端界面，静态链接单文件无运行时依赖，工程在 [`Linux/`](https://github.com/HanYeGuGuang/WorldClock/tree/main/Linux)
+- **Windows**：纯 Win32 桌面程序，无 CRT、无运行库依赖，Win7 及以上直接双击运行，工程在 [`Windows/`](https://github.com/HanYeGuGuang/WorldClock/tree/main/Windows)
 
 ## 功能
 
 - 本机时间大字显示（含时区 ID）
 - 13 个城市/地区的时间与日期：北京、东京、首尔、新加坡、迪拜、莫斯科、伦敦、巴黎、纽约、芝加哥、洛杉矶、悉尼、奥克兰
 - 每个城市显示 `UTC±HH:MM` 偏移，自动跟随夏令时
-- NTP 网络校时：内置 23~24 个授时服务器（Linux 端 24 个），可手动选择，启动时校时并每 10 分钟自动重校
+- NTP 网络校时：内置 23~24 个授时服务器（Linux / Windows 端 24 个），可手动选择，启动时校时并每 10 分钟自动重校
 - 状态栏显示当前使用的服务器、时差与网络延迟；校时失败不影响使用
 - 深色界面，三端均为原生实现，无第三方依赖
 
@@ -67,9 +68,23 @@ chmod +x WorldClock-2.0-linux-x86_64
 
 单文件、无运行时依赖，任意 x86-64 Linux 发行版直接跑；Arm 机器请在本地 `Linux/` 里重新 `./build.sh` 编译。
 
+### Windows
+
+Release 里提供 64 位与 32 位两个单文件 exe（无 CRT、无运行库，Win7 及以上直接双击运行）：
+
+```text
+https://github.com/HanYeGuGuang/WorldClock/releases/download/v2.0/WorldClock-2.0-windows-x64.exe
+https://github.com/HanYeGuGuang/WorldClock/releases/download/v2.0/WorldClock-2.0-windows-x86.exe
+```
+
+- `WorldClock-2.0-windows-x64.exe` —— 64 位系统用（约 138 KB）
+- `WorldClock-2.0-windows-x86.exe` —— 32 位系统 / 老机器用（约 137 KB）
+
+双击打开即用；右键属性里能看到文件版本 2.0.0.0。程序不写注册表安装项、不落盘缓存，只读取系统时区数据。
+
 ## 权限说明
 
-- `android.permission.INTERNET` / iOS 本地网络 UDP / Linux UDP 123 —— 仅用于向 NTP 服务器请求时间；无网络时自动使用系统时间，应用照常运行
+- `android.permission.INTERNET` / iOS 本地网络 UDP / Linux 与 Windows 的 UDP 123 —— 仅用于向 NTP 服务器请求时间；无网络时自动使用系统时间，应用照常运行
 - 无其它权限，不采集、不上传任何数据
 
 ## 编译
@@ -118,6 +133,19 @@ cd Linux
 ./build.sh     # gcc -O2 -static -pthread -o worldclock worldclock.c，产物 1.2 MB，已 strip
 ```
 
+### Windows
+
+不用 MSVC，用 clang + lld-link 直接出 PE，不链接 CRT。环境要求（Linux 或 macOS 上交叉编译即可）：
+
+```bash
+sudo apt install clang lld llvm python3    # 需要 clang、lld-link、llvm-dlltool、llvm-rc
+cd Windows
+./build.sh x64     # 64 位 → build/x64/WorldClock.exe
+./build.sh x86     # 32 位 → build/x86/WorldClock.exe（默认也是 x86）
+```
+
+`gen_defs.py` 按需生成 kernel32/user32/gdi32/advapi32/ws2_32/comctl32 六个导入库（`.def` → `.lib`），`app.rc` 里嵌入图标与 VERSIONINFO（文件版本 2.0.0.0），`app.manifest` 声明 Win7~Win11 兼容与 Common Controls 6。`test_core.c` 是核心算法自测，可本地 `gcc -o test_core test_core.c && ./test_core` 验证 NTP 偏差与延迟计算。
+
 ## 工程结构
 
 ```text
@@ -144,6 +172,15 @@ iOS/.github/workflows/build-ipa.yml  iOS 目录自带的打包工作流
 Linux/worldclock.c           主程序：终端界面、NTP 同步线程、时区渲染、按键处理
 Linux/core.h                 平台无关核心：二进制长除法、NTP 报文解析、时间戳换算
 Linux/build.sh               静态编译脚本（gcc -O2 -static -pthread + strip）
+
+Windows/main.c               Win32 主程序：窗口、自绘城市列表、NTP 线程、时区渲染
+Windows/win.h                手写 Win32 API 声明（不用 windows.h，免 SDK 依赖）
+Windows/core.h               与 Linux 共用的平台无关核心
+Windows/app.rc / app.ico     图标资源与 VERSIONINFO（文件版本 2.0.0.0）
+Windows/app.manifest         Win7~Win11 兼容声明 + Common Controls 6
+Windows/gen_defs.py          从 win.h 用法生成 6 个系统 DLL 的 .def 导入库描述
+Windows/build.sh             clang + lld-link 交叉构建（x64 / x86）
+Windows/test_core.c          核心算法自测（NTP 偏差与延迟）
 ```
 
 ## 技术要点
@@ -153,13 +190,15 @@ Linux/build.sh               静态编译脚本（gcc -O2 -static -pthread + str
 - 校时服务器选择保存在本地（Android `SharedPreferences` / iOS `UserDefaults`），默认「自动」（按列表顺序逐个尝试直到成功）
 - 界面全代码构建，无 XML 布局、无 Storyboard
 - Linux 端用 `core.h` 里的纯整数实现替代 `__aulldiv` 等编译器运行库，配合 `-static` 做到真正无依赖；时区靠 `setenv("TZ") + tzset()` 走系统 zoneinfo，自动跟随夏令时；用 `pthread` 后台校时，`poll` + 原始模式终端做按键与整秒刷新
+- Windows 端更极端：`-ffreestanding -fno-builtin`、自备 `memset/memcpy`、`/nodefaultlib`，只导入 kernel32/user32/gdi32/advapi32/ws2_32/comctl32，进程内无任何 CRT；时区数据读注册表 `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Time Zones`，同样自动跟随夏令时
 - Android：`minSdk 21`、`targetSdk 34`、`compileSdk 34`、`versionCode 3`、`versionName 2.0`
 - iOS：`iOS 15.0+`、`MARKETING_VERSION 2.0`、`CURRENT_PROJECT_VERSION 2`、bundleId `com.hanyeguguang.worldclock`
 - Linux：C89/C99 兼容写法、`-O2 -static -pthread`、x86-64 单文件 1.2 MB、23 城市 + UTC 行
+- Windows：PE32 / PE32+ GUI 子系统、要求 6.01（Win7+）、x64 138 KB / x86 137 KB、文件版本 2.0.0.0
 
 ## 版本历史
 
-- **v2.0**（2026-12-12）：包名迁移为 `com.hanyeguguang.worldclock`（Android 需卸载旧版）；新增 iOS SwiftUI 端（含 XcodeGen 工程与云端打包工作流）；新增 Linux 终端版（C，静态单文件）；城市时间、NTP 校时与自动同步逻辑重写，刷新与失败回退更稳定
+- **v2.0**（2026-12-12）：包名迁移为 `com.hanyeguguang.worldclock`（Android 需卸载旧版）；新增 iOS SwiftUI 端（含 XcodeGen 工程与云端打包工作流）；新增 Linux 终端版（C，静态单文件）；新增 Windows 纯 Win32 桌面版（x64 + x86，无 CRT）；城市时间、NTP 校时与自动同步逻辑重写，刷新与失败回退更稳定
 - **v1.1**（2026-12-11）：新增 NTP 网络校时、服务器选择与 10 分钟自动同步；新增 INTERNET 权限
 - **v1.0**（2026-12-11）：首个版本，纯本地时区换算
 
