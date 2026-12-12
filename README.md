@@ -4,15 +4,16 @@
 
 - **Android**：纯 Java 实现，不依赖任何第三方库，工程在仓库根目录
 - **iOS**：SwiftUI，iOS 15+，工程在 [`iOS/`](https://github.com/HanYeGuGuang/WorldClock/tree/main/iOS)
+- **Linux**：C 写的终端界面，静态链接单文件无运行时依赖，工程在 [`Linux/`](https://github.com/HanYeGuGuang/WorldClock/tree/main/Linux)
 
 ## 功能
 
 - 本机时间大字显示（含时区 ID）
 - 13 个城市/地区的时间与日期：北京、东京、首尔、新加坡、迪拜、莫斯科、伦敦、巴黎、纽约、芝加哥、洛杉矶、悉尼、奥克兰
 - 每个城市显示 `UTC±HH:MM` 偏移，自动跟随夏令时
-- NTP 网络校时：内置 23 个授时服务器（iOS 端 24 个国家/地区），可手动选择，启动时校时并每 10 分钟自动重校
+- NTP 网络校时：内置 23~24 个授时服务器（Linux 端 24 个），可手动选择，启动时校时并每 10 分钟自动重校
 - 状态栏显示当前使用的服务器、时差与网络延迟；校时失败不影响使用
-- 深色界面，两端均为原生实现，无第三方依赖
+- 深色界面，三端均为原生实现，无第三方依赖
 
 ## 下载安装
 
@@ -47,9 +48,28 @@ iOS 端没有可直接安装的签名包，需要自己编译或重签：
 1. **Mac + Xcode**：在 `iOS/` 目录执行 `brew install xcodegen && xcodegen generate`，用 Xcode 打开 `WorldClock.xcodeproj`，在 Signing & Capabilities 里选自己的 Apple ID（Team），连上 iPhone 点 Run 即可（免费账号签名 7 天有效）。
 2. **没有 Mac**：仓库自带 GitHub Actions 工作流 [`build-ipa.yml`](https://github.com/HanYeGuGuang/WorldClock/blob/main/.github/workflows/build-ipa.yml)，在 Actions 页手动 Run workflow，跑完后从本次运行的 Artifacts 下载 `WorldClock-ipa`（`WorldClock-unsigned.ipa`）。该包未签名，需用 AltStore、Sideloadly、TrollStore 等工具以你的 Apple ID 重签后安装。
 
+### Linux
+
+Release 里直接提供静态链接的 x86-64 可执行文件：
+
+```text
+https://github.com/HanYeGuGuang/WorldClock/releases/download/v2.0/WorldClock-2.0-linux-x86_64
+```
+
+```bash
+chmod +x WorldClock-2.0-linux-x86_64
+./WorldClock-2.0-linux-x86_64            # 交互界面：r 同步、s/S 切换时间源、a 自动、↑↓ 滚动、q 退出
+./WorldClock-2.0-linux-x86_64 --once     # 校时后输出一次即退出
+./WorldClock-2.0-linux-x86_64 --no-sync  # 不联网，只用本机时间
+./WorldClock-2.0-linux-x86_64 --list     # 列出全部 NTP 服务器编号
+./WorldClock-2.0-linux-x86_64 --help     # 完整用法
+```
+
+单文件、无运行时依赖，任意 x86-64 Linux 发行版直接跑；Arm 机器请在本地 `Linux/` 里重新 `./build.sh` 编译。
+
 ## 权限说明
 
-- `android.permission.INTERNET` / iOS 本地网络 UDP —— 仅用于向 NTP 服务器请求时间；无网络时自动使用系统时间，应用照常运行
+- `android.permission.INTERNET` / iOS 本地网络 UDP / Linux UDP 123 —— 仅用于向 NTP 服务器请求时间；无网络时自动使用系统时间，应用照常运行
 - 无其它权限，不采集、不上传任何数据
 
 ## 编译
@@ -89,6 +109,15 @@ mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/WorldClock.app P
 zip -qr WorldClock-unsigned.ipa Payload
 ```
 
+### Linux
+
+环境要求：gcc + glibc 静态库（`libc.a`，Debian/Ubuntu 上是 `apt install build-essential libc6-dev`）。
+
+```bash
+cd Linux
+./build.sh     # gcc -O2 -static -pthread -o worldclock worldclock.c，产物 1.2 MB，已 strip
+```
+
 ## 工程结构
 
 ```text
@@ -111,6 +140,10 @@ iOS/WorldClock/NtpClient.swift       SNTP 客户端（UDP 123）
 iOS/WorldClock/Assets.xcassets       AppIcon 1024px 图标与资源目录
 iOS/.github/workflows/build-ipa.yml  iOS 目录自带的打包工作流
 .github/workflows/build-ipa.yml      仓库级工作流：在 iOS/ 里编译出未签名 ipa
+
+Linux/worldclock.c           主程序：终端界面、NTP 同步线程、时区渲染、按键处理
+Linux/core.h                 平台无关核心：二进制长除法、NTP 报文解析、时间戳换算
+Linux/build.sh               静态编译脚本（gcc -O2 -static -pthread + strip）
 ```
 
 ## 技术要点
@@ -119,12 +152,14 @@ iOS/.github/workflows/build-ipa.yml  iOS 目录自带的打包工作流
 - 时间显示：Android 用 `Handler` 对齐整秒刷新，iOS 用 `TimelineView` / 定时器刷新；另有一条 10 分钟周期的自动校时任务，退到后台停止、回前台恢复
 - 校时服务器选择保存在本地（Android `SharedPreferences` / iOS `UserDefaults`），默认「自动」（按列表顺序逐个尝试直到成功）
 - 界面全代码构建，无 XML 布局、无 Storyboard
+- Linux 端用 `core.h` 里的纯整数实现替代 `__aulldiv` 等编译器运行库，配合 `-static` 做到真正无依赖；时区靠 `setenv("TZ") + tzset()` 走系统 zoneinfo，自动跟随夏令时；用 `pthread` 后台校时，`poll` + 原始模式终端做按键与整秒刷新
 - Android：`minSdk 21`、`targetSdk 34`、`compileSdk 34`、`versionCode 3`、`versionName 2.0`
 - iOS：`iOS 15.0+`、`MARKETING_VERSION 2.0`、`CURRENT_PROJECT_VERSION 2`、bundleId `com.hanyeguguang.worldclock`
+- Linux：C89/C99 兼容写法、`-O2 -static -pthread`、x86-64 单文件 1.2 MB、23 城市 + UTC 行
 
 ## 版本历史
 
-- **v2.0**（2026-12-12）：包名迁移为 `com.hanyeguguang.worldclock`（Android 需卸载旧版）；新增 iOS SwiftUI 端（含 XcodeGen 工程与云端打包工作流）；城市时间、NTP 校时与自动同步逻辑重写，刷新与失败回退更稳定
+- **v2.0**（2026-12-12）：包名迁移为 `com.hanyeguguang.worldclock`（Android 需卸载旧版）；新增 iOS SwiftUI 端（含 XcodeGen 工程与云端打包工作流）；新增 Linux 终端版（C，静态单文件）；城市时间、NTP 校时与自动同步逻辑重写，刷新与失败回退更稳定
 - **v1.1**（2026-12-11）：新增 NTP 网络校时、服务器选择与 10 分钟自动同步；新增 INTERNET 权限
 - **v1.0**（2026-12-11）：首个版本，纯本地时区换算
 
