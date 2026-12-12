@@ -1,0 +1,6 @@
+世界时钟 源码合集(包名/Bundle ID:com.hanyeguguang.worldclock)
+Android/  Android Studio 项目(Java,NTP 校时)——Build > Build APK
+iOS/      SwiftUI 项目 + XcodeGen 配置 + GitHub Actions 打包 ipa 脚本,详见 iOS/README.md
+Windows/  Win32 C 程序,Windows 7+,clang + lld-link 交叉编译,见 build.sh
+Linux/    终端程序 C,静态编译:./build.sh
+Web/      单文件 HTML,各平台浏览器通用
