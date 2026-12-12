@@ -51,7 +51,29 @@ https://github.com/HanYeGuGuang/WorldClock/releases/download/v2.0/WorldClock-2.0
 ```
 
 - `WorldClock-2.0-unsigned.ipa` —— arm64、iOS 15+、bundleId `com.hanyeguguang.worldclock`、版本 2.0 (2)，2.8 MB
-- 未签名意味着**不能直接双击安装**：iPhone 上需要用 AltStore、Sideloadly 或 TrollStore 等工具，以你自己的 Apple ID 重签后安装（免费账号签名 7 天到期需续签）
+- 未签名意味着**不能直接双击安装**：需要用一个普通 Apple ID 自己签一次（**不需要付费开发者账号**，免费 Apple ID 即可，签出来的应用 7 天有效，到期重签）
+
+#### 方式一：Sideloadly（Windows / Mac 电脑 + 数据线，最通用）
+
+1. 电脑装 [Sideloadly](https://sideloadly.io/)，iPhone 用数据线连电脑，手机上点「信任此电脑」。
+2. 把 `WorldClock-2.0-unsigned.ipa` 拖进 Sideloadly，`Apple ID` 一栏填自己的 Apple ID（会走一次双重认证；密码只在你本机用于申请描述文件，不会保存到别处）。
+3. 点 **Start**，等提示 Done。
+4. 手机上打开「设置 → 通用 → VPN与设备管理」，点你的 Apple ID → **信任**。
+5. 回桌面即可打开「世界时钟」。7 天后打不开时，重复第 2 步重新签一次即可。
+
+#### 方式二：AltStore（电脑装 AltServer，可自动续签）
+
+电脑装 AltServer、手机装 AltStore，在 AltStore 里用 Apple ID 登录后添加这个 ipa。同一 Wi-Fi 下 AltStore 会定期帮你自动续签，不用每 7 天手动操作。
+
+#### 方式三：TrollStore（完全免签，有系统版本门槛）
+
+仅支持 iOS 14.0–16.6.1（及部分 17.0）等特定版本：装好 TrollStore 后把 ipa 导入安装，永久有效、不联网验证。系统版本不在范围内则用不了这条。
+
+#### 免费 Apple ID 签名的几点限制
+
+- 同时最多 3 个自签应用，每个 7 天有效；卸载重签会清掉应用数据（本应用无业务数据，影响可忽略）
+- 签名时手机/电脑需能连上 Apple 服务器（Sideloadly 会替你申请 7 天有效的描述文件）
+- 证书被系统吊销时（极少见）重新签一次即可恢复
 
 想自己出包，有两条路：
 
