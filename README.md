@@ -1,24 +1,29 @@
 # WorldClock 世界时钟
 
-Android 世界时钟：通过各国 NTP 授时服务器校准时间（断网自动回退系统时间），显示 13 个城市的当前时间与日期，每秒刷新。纯 Java 实现，不依赖任何第三方库。
+跨平台世界时钟：通过各国 NTP 授时服务器校准时间（断网自动回退系统时间），显示 13 个城市的当前时间与日期，每秒刷新。
+
+- **Android**：纯 Java 实现，不依赖任何第三方库，工程在仓库根目录
+- **iOS**：SwiftUI，iOS 15+，工程在 [`iOS/`](https://github.com/HanYeGuGuang/WorldClock/tree/main/iOS)
 
 ## 功能
 
 - 本机时间大字显示（含时区 ID）
 - 13 个城市/地区的时间与日期：北京、东京、首尔、新加坡、迪拜、莫斯科、伦敦、巴黎、纽约、芝加哥、洛杉矶、悉尼、奥克兰
 - 每个城市显示 `UTC±HH:MM` 偏移，自动跟随夏令时
-- NTP 网络校时：内置 23 个授时服务器，可手动选择，启动时校时并每 10 分钟自动重校
+- NTP 网络校时：内置 23 个授时服务器（iOS 端 24 个国家/地区），可手动选择，启动时校时并每 10 分钟自动重校
 - 状态栏显示当前使用的服务器、时差与网络延迟；校时失败不影响使用
-- 深色界面，纯 Java 实现，不依赖任何第三方库
+- 深色界面，两端均为原生实现，无第三方依赖
 
 ## 下载安装
+
+### Android
 
 安装包和源码包都在 [Releases](https://github.com/HanYeGuGuang/WorldClock/releases/latest) 页面，仓库里不存二进制文件。
 
 最新版本 **v2.0**：
 
 - `WorldClock-2.0-debug.apk` — 安装包（debug 签名，可直接安装，141 KB）
-- `WorldClock-2.0-source.zip` — 完整工程源码压缩包（含 gradlew，176 KB）
+- `WorldClock-2.0-source.zip` — Android 工程源码压缩包（含 gradlew，176 KB）
 
 下载直链：
 
@@ -35,12 +40,21 @@ adb install -r WorldClock-2.0-debug.apk
 
 > **注意**：v2.0 的包名已从 `com.example.worldclock` 改为 `com.hanyeguguang.worldclock`，两个版本会被系统视为两个不同应用。装过 v1.x 的机器请先卸载旧版，否则桌面会出现两个「世界时钟」。
 
+### iOS
+
+iOS 端没有可直接安装的签名包，需要自己编译或重签：
+
+1. **Mac + Xcode**：在 `iOS/` 目录执行 `brew install xcodegen && xcodegen generate`，用 Xcode 打开 `WorldClock.xcodeproj`，在 Signing & Capabilities 里选自己的 Apple ID（Team），连上 iPhone 点 Run 即可（免费账号签名 7 天有效）。
+2. **没有 Mac**：仓库自带 GitHub Actions 工作流 [`build-ipa.yml`](https://github.com/HanYeGuGuang/WorldClock/blob/main/.github/workflows/build-ipa.yml)，在 Actions 页手动 Run workflow，跑完后从本次运行的 Artifacts 下载 `WorldClock-ipa`（`WorldClock-unsigned.ipa`）。该包未签名，需用 AltStore、Sideloadly、TrollStore 等工具以你的 Apple ID 重签后安装。
+
 ## 权限说明
 
-- `android.permission.INTERNET` —— 仅用于 UDP 向 NTP 服务器请求时间；无网络时自动使用系统时间，应用照常运行
+- `android.permission.INTERNET` / iOS 本地网络 UDP —— 仅用于向 NTP 服务器请求时间；无网络时自动使用系统时间，应用照常运行
 - 无其它权限，不采集、不上传任何数据
 
 ## 编译
+
+### Android
 
 环境要求：JDK 17+、Android SDK（platform 34、build-tools 34.0.0）。
 
@@ -53,9 +67,31 @@ echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 
 也可以直接用 Android Studio 打开本仓库（File → Open），等待 Gradle Sync 完成后点击运行。
 
+### iOS
+
+环境要求：macOS 14 + Xcode 15+、XcodeGen。
+
+```bash
+cd iOS
+brew install xcodegen
+xcodegen generate
+open WorldClock.xcodeproj   # 或改用下方命令行打包
+```
+
+命令行出未签名 ipa：
+
+```bash
+xcodebuild -project WorldClock.xcodeproj -scheme WorldClock \
+  -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+  -derivedDataPath build \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/WorldClock.app Payload/
+zip -qr WorldClock-unsigned.ipa Payload
+```
+
 ## 工程结构
 
-```
+```text
 build.gradle                 根构建脚本（AGP 8.5.2）
 settings.gradle              仓库与模块声明
 gradle.properties            JVM 参数、AndroidX 开关
@@ -66,19 +102,29 @@ app/src/main/AndroidManifest.xml
 app/src/main/java/com/hanyeguguang/worldclock/MainActivity.java   界面、城市列表、自动校时调度
 app/src/main/java/com/hanyeguguang/worldclock/NtpClient.java      SNTP 客户端（UDP 123）
 app/src/main/res/mipmap-*/   启动图标（48~192 px）
+
+iOS/project.yml              XcodeGen 工程描述（bundleId、版本、iOS 15+）
+iOS/WorldClock/WorldClockApp.swift   应用入口（SwiftUI App）
+iOS/WorldClock/ContentView.swift     界面、23 城市列表、自动校时调度
+iOS/WorldClock/TimeService.swift     时区与城市时间格式化
+iOS/WorldClock/NtpClient.swift       SNTP 客户端（UDP 123）
+iOS/WorldClock/Assets.xcassets       AppIcon 1024px 图标与资源目录
+iOS/.github/workflows/build-ipa.yml  iOS 目录自带的打包工作流
+.github/workflows/build-ipa.yml      仓库级工作流：在 iOS/ 里编译出未签名 ipa
 ```
 
 ## 技术要点
 
-- `NtpClient`：发送 48 字节 SNTP 请求，读取服务器接收/发送时间戳（含 2036 年纪元回绕处理），用 `((t1-t0)+(t2-t3))/2` 算时差、`(t3-t0)-(t2-t1)` 算往返延迟；校验响应 mode 与 stratum，异常一律返回 null
-- `MainActivity`：`Handler` 对齐整秒刷新，另有一条 10 分钟周期的自动校时任务；`onPause` 停止，`onResume` 恢复
-- 校时服务器选择保存在 `SharedPreferences`，默认「自动」（按列表顺序逐个尝试直到成功）
-- 界面用 `LinearLayout` / `TextView` / `Spinner` 代码构建，无 XML 布局
-- `minSdk 21`、`targetSdk 34`、`compileSdk 34`、`versionCode 3`、`versionName 2.0`
+- `NtpClient`（两端实现一致）：发送 48 字节 SNTP 请求，读取服务器接收/发送时间戳（含 2036 年纪元回绕处理），用 `((t1-t0)+(t2-t3))/2` 算时差、`(t3-t0)-(t2-t1)` 算往返延迟；校验响应 mode 与 stratum，异常一律返回 null
+- 时间显示：Android 用 `Handler` 对齐整秒刷新，iOS 用 `TimelineView` / 定时器刷新；另有一条 10 分钟周期的自动校时任务，退到后台停止、回前台恢复
+- 校时服务器选择保存在本地（Android `SharedPreferences` / iOS `UserDefaults`），默认「自动」（按列表顺序逐个尝试直到成功）
+- 界面全代码构建，无 XML 布局、无 Storyboard
+- Android：`minSdk 21`、`targetSdk 34`、`compileSdk 34`、`versionCode 3`、`versionName 2.0`
+- iOS：`iOS 15.0+`、`MARKETING_VERSION 2.0`、`CURRENT_PROJECT_VERSION 2`、bundleId `com.hanyeguguang.worldclock`
 
 ## 版本历史
 
-- **v2.0**（2026-12-12）：包名迁移为 `com.hanyeguguang.worldclock`（需卸载旧版）；城市时间、NTP 校时与自动同步逻辑重写；界面刷新与校时失败回退更稳定
+- **v2.0**（2026-12-12）：包名迁移为 `com.hanyeguguang.worldclock`（Android 需卸载旧版）；新增 iOS SwiftUI 端（含 XcodeGen 工程与云端打包工作流）；城市时间、NTP 校时与自动同步逻辑重写，刷新与失败回退更稳定
 - **v1.1**（2026-12-11）：新增 NTP 网络校时、服务器选择与 10 分钟自动同步；新增 INTERNET 权限
 - **v1.0**（2026-12-11）：首个版本，纯本地时区换算
 
